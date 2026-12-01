@@ -84,6 +84,10 @@ export function tripState(trip: { started_at: number; ends_at: number }, now: nu
   return { left, done: left <= 0, pct: Math.min(100, Math.round(((now - trip.started_at) / Math.max(1, trip.ends_at - trip.started_at)) * 100)) };
 }
 
+/** the watch-list cap for a fly by its dollar value (issue #89): 5, 10 when the fly is worth over $100,
+ * 15 over $500. Unfunded / unknown value counts as 0, so 5. Strictly over: exactly $100 is 5, exactly $500 is 10. */
+export const watchMaxFor = (value: number | null | undefined) => (value ?? 0) > 500 ? 15 : (value ?? 0) > 100 ? 10 : 5;
+
 // ---- the watch list (panel.ts / talk.ts answer()) ------------------------------------------------------------------
 /** the watch list with a token added, or null when the token is new and the list is already full: approving a watch
  * card must never silently drop the token. The old inline merge ([...new Set([...watch, token])].slice(0, max)) kept
