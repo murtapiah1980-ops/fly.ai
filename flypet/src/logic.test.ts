@@ -5,7 +5,7 @@ import {
   FOCUS_MS, H, SPRITE, SWAT_MS, W, clampX, fallsOff, focusClock, focusDay, groundY, hopDelay, hopSpot, landing,
   nameIn, perchSpot, perchUntil, span, swatEnd, swatOver, tripState, type Win,
 } from "./logic.ts";
-import { addWatch } from "./logic.ts";
+import { addWatch, watchMaxFor } from "./logic.ts";
 import type { Names6 } from "./store.ts";
 
 const floor = { left: 0, right: 1920, top: 0, bottom: 1040 };       // a 1080p screen with a 40 px taskbar
@@ -140,5 +140,22 @@ assert.deepEqual(addWatch([A, B], F, 5), [A, B, F]);
 assert.deepEqual(addWatch([A], "0xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", 5), [A]);        // already watched: no duplicate
 assert.equal(addWatch([A, B, C, D, E], F, 5), null);                                          // full + a new token: refused, not dropped
 assert.deepEqual(addWatch([A, B, C, D, E], E, 5), [A, B, C, D, E]);                           // full but already watched: fine
+// the cap follows the fly's value (issue #89): 5, 10 over $100, 15 over $500
+assert.equal(watchMaxFor(99.99), 5);
+assert.equal(watchMaxFor(100), 5);
+assert.equal(watchMaxFor(100.01), 10);
+assert.equal(watchMaxFor(499.99), 10);
+assert.equal(watchMaxFor(500), 10);
+assert.equal(watchMaxFor(500.01), 15);
+assert.equal(watchMaxFor(undefined), 5);
+assert.equal(watchMaxFor(null), 5);
+assert.equal(watchMaxFor(0), 5);
+// a $300 fly takes a 10th token and refuses an 11th; a $600 fly accepts the 11th
+const G = "0x1111111111111111111111111111111111111111", H = "0x2222222222222222222222222222222222222222",
+  I = "0x3333333333333333333333333333333333333333", J = "0x4444444444444444444444444444444444444444",
+  K = "0x5555555555555555555555555555555555555555";
+assert.deepEqual(addWatch([A, B, C, D, E, F, G, H, I], J, watchMaxFor(300)), [A, B, C, D, E, F, G, H, I, J]);
+assert.equal(addWatch([A, B, C, D, E, F, G, H, I, J], K, watchMaxFor(300)), null);
+assert.deepEqual(addWatch([A, B, C, D, E, F, G, H, I, J], K, watchMaxFor(600)), [A, B, C, D, E, F, G, H, I, J, K]);
 
 console.log("logic tests ok");
